@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ProductForm from '../../components/admin/ProductForm';
-import { fetchProducts, deleteProduct } from '../../api/api';
+import { fetchProducts, deleteProduct } from '../../api/api.js';
 import { List, ListItem, ListItemText, Button, Container } from '@mui/material';
 
 const Products = () => {

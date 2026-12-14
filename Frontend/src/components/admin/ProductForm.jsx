@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TextField, Button, Container, CircularProgress } from '@mui/material';
-import { createProduct, updateProduct } from '../../api/api';
+import { createProduct, updateProduct } from '../../api/api.js';
 
 const ProductForm = ({ selectedProduct, refreshProducts }) => {
     const [product, setProduct] = useState({ name: '', price: '' });

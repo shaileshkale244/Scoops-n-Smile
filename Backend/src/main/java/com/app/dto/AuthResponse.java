@@ -1,14 +1,16 @@
 package com.app.dto;
 
-import org.springframework.security.core.userdetails.UserDetails;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
 public class AuthResponse {
-	private String token;
-	private UserDetails user;
-	private String role;
+    private String token;
+    private String email;
+    private String role;
+    private String name;
+    private Long id;
 }

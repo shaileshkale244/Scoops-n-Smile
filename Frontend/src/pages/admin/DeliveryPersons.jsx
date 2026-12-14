@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import DeliveryPersonForm from '../../components/admin/DeliveryPersonForm';
-import { fetchDeliveryPersons, deleteDeliveryPerson } from '../../api/api';
+import { fetchDeliveryPersons, deleteDeliveryPerson } from '../../api/api.js';
 import { List, ListItem, ListItemText, Button, Container, CircularProgress } from '@mui/material';
 
 const DeliveryPersons = () => {

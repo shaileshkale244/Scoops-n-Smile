@@ -2,7 +2,7 @@ import React from "react";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
 import Footer from "./components/Footer";
-import { Routes, Route } from "react-router";
+import { Routes, Route } from "react-router-dom";
 import ProductsPage from "./pages/ProductsPage";
 import ProductsItemPage from "./pages/ProductsItemPage";
 import CartPage from "./pages/CartPage";
@@ -10,12 +10,12 @@ import AccountPage from "./pages/AccountPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ErrorPage from "./pages/ErrorPage";
-import DeliveryPersons from "./pages/admin/DeliveryPersons";
 import DeliveriesList from "./pages/DeliveriesList";
+import DeliveryPersons from "./pages/admin/DeliveryPersons";
 import Products from "./pages/admin/Products";
 import Orders from "./pages/admin/Orders";
-import Header from "./components/admin/Header"
-import Sidebar from "./components/admin/Sidebar"
+import Header from "./components/admin/Header";
+import Sidebar from "./components/admin/Sidebar";
 import { Container } from '@mui/material';
 
 function App() {
@@ -43,7 +43,6 @@ function App() {
                 <Routes>
                   <Route path="delivery-persons" element={<DeliveryPersons />} />
                   <Route path="products" element={<Products />} />
-
                   <Route path="orders" element={<Orders />} />
                 </Routes>
               </Container>
