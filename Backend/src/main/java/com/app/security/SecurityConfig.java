@@ -1,6 +1,10 @@
 package com.app.security;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -12,53 +16,72 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-	@Autowired
-	private JwtAuthenticationFilter jwtRequestFilter;
+    @Autowired
+    private JwtAuthenticationFilter jwtRequestFilter;
 
-	@Autowired
-	private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
+    @Autowired
+    private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
-	@Bean
-	public PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
-	}
+    @Value("${cors.allowed-origins}")
+    private String corsAllowedOrigins;
 
-	@Bean
-	public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
-			throws Exception {
-		return authenticationConfiguration.getAuthenticationManager();
-	}
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
-	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		http.csrf(csrf -> csrf.disable()
-		// Disable CSRF entirely
-		).authorizeHttpRequests(
-				authorize -> authorize.requestMatchers("/api/products", "/v*/api-doc*/**", "/swagger-ui/**").permitAll()
-						.requestMatchers("/authenticate", "/api/customers", "/admin","/api/orders/**","/api/deliveries/**").permitAll()
-						.requestMatchers("/api/payments/create-order","/api/payments/success","/api/deliveries/asign-delivery-person").permitAll()
-						 .requestMatchers("/api/deliveries/asign-delivery-person","/api/orders/**").hasAnyRole("ADMIN", "DELIVERY")
-						// .requestMatchers("/api/deliveries/**","/api/orders/**").permitAll()
-				            // Allow access to delivery-related APIs only to ADMIN and DELIVERY_PERSON roles
-						// Allow public access to these endpoints
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
+            throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
+    }
 
-						.anyRequest().authenticated() // All other endpoints require authentication
-		).exceptionHandling(exception -> exception.authenticationEntryPoint(customAuthenticationEntryPoint)
-		// Handle unauthorized access
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        List<String> allowedOrigins = Arrays.stream(corsAllowedOrigins.split(","))
+                .map(String::trim)
+                .toList();
+        configuration.setAllowedOrigins(allowedOrigins);
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With"));
+        configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
 
-		).sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-		// No session management (JWT)
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
 
-		);
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(authorize -> authorize
+                    .requestMatchers("/api/products", "/v*/api-doc*/**", "/swagger-ui/**", "/swagger-resources/**", "/webjars/**").permitAll()
+                    .requestMatchers("/authenticate", "/api/customers/register", "/actuator/health").permitAll()
+                    .requestMatchers("/api/payments/create-order", "/api/payments/success").permitAll()
+                    .requestMatchers("/api/deliveries/assign-delivery-person").hasAnyRole("ADMIN", "DELIVERY")
+                    .anyRequest().authenticated()
+            )
+            .exceptionHandling(exception -> exception
+                    .authenticationEntryPoint(customAuthenticationEntryPoint)
+            )
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            );
 
-		// Add JWT token filter before the default UsernamePasswordAuthenticationFilter
-		http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
 
-		return http.build();
-	}
+        return http.build();
+    }
 }

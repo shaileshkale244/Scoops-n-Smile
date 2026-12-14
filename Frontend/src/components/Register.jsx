@@ -1,179 +1,105 @@
-// import Form from "./Form";
-// import { useAuth } from "../hooks/useAuth";
-// import axios from "axios";
-// import { useDispatch } from "react-redux";
-// import { useNavigate } from "react-router-dom";
-// import { setUser } from "../features/user/UserSlice";
-// // import { getAuth, createUserWithEmailAndPassword } from "firebase/auth";
-
-// import React, { useState } from "react";
-
-// const Register = () => {
-//   const dispatch = useDispatch();
-// const navigate = useNavigate();
-
-//   const [email, setEmail] = useState('');
-//   const [password, setPassword] = useState('');
-
-//   const handleSubmit = async (e) => {
-//     // e.preventDefault();
-//     // try {
-//     //   await register(username, password);
-//     //   alert("Registration successful! Please log in.");
-//     // } catch (error) {
-//     //   console.error("Failed to register", error);
-//     // }
-
-//     e.preventDefault();
-
-//     try {
-//       const response = await axios.post('http://localhost:8080/api/customers', {
-//         email,
-//         password,
-//       });
-
-//       // Assuming the response contains user data and token
-//       const { user, token } = response.data;
-
-//       // Dispatch setUser action to store user info in Redux
-//       dispatch(setUser({
-//         email: user.email,
-//         token: token,
-//         id: user.id,
-//         role: user.role, // or any other role-related data
-//       }));
-
-//       alert("Registration successful! Please log in.");
-//       navigate('/login'); // Redirect to login page or any other page
-//     } catch (error) {
-//       console.error("Failed to register", error);
-//       alert("Registration failed! Please try again.");
-//     }
-//   };
-
-//   return (
-//     <>
-//       {/* <Form title="SIGN UP" handleClick={handleRegister} /> */}
-//       <Form title="SIGN UP" handleClick={handleSubmit} />
-//     </>
-//   );
-// };
-
-// export default Register;
-
-
-// Register.js
-
 import React, { useState } from "react";
-import axios from "axios";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "../features/user/UserSlice";
-import { TextField, Button, Box } from "@mui/material";
+import { TextField, Button, Box, Alert } from "@mui/material";
+import api from "../api/api";
 
 const Register = () => {
-  // const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [email, setEmail] = useState(''); // Assuming email is part of registration
-  const [address, setAddress] = useState('');
-  const [phone, setPhone] = useState('');
-  const [name, setName] = useState('');
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    phone: '',
+    address: ''
+  });
+  const [error, setError] = useState(null);
 
-
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError(null);
 
     try {
-      const response = await axios.post('http://localhost:8080/api/customers', {
-        password,
-        email,
-        name,
-        phone,
-        address,
-      });
+      const response = await api.post('/customers', formData);
 
-      // const { user, token } = response.data;
-      // dispatch(setUser({ email: user.email, token, id: user.id, role: user.role }));
-
-      alert("Registration successful! Please log in.");
-      navigate('/login');
-
-      // if (response.data && response.data.user && response.data.token) {
-      //   const { user, token } = response.data;
-      //   dispatch(setUser({ email: user.email, token, id: user.id, role: user.role }));
-
-      //   alert("Registration successful! Please log in.");
-      //   navigate('/login');
-      // } else {
-      //   // Handle the case where the response structure is unexpected
-      //   console.error("Unexpected response structure", response.data);
-      //   alert("Registration failed! Please try again.");
-      // }
-    } catch (error) {
-      console.error("Failed to register", error);
-      alert("Registration failed! Please try again.");
+      // Backend returns the created customer
+      const { user, token } = response.data;
+      if (user && token) {
+        dispatch(setUser({ email: user.email, token, id: user.id, role: user.authorities?.[0]?.authority || 'ROLE_CUSTOMER', name: user.name }));
+        alert("Registration successful! Please log in.");
+        navigate('/login');
+      } else {
+        alert("Registration successful! Please log in.");
+        navigate('/login');
+      }
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || "Registration failed! Please try again.";
+      setError(errorMessage);
+      console.error("Failed to register", err);
     }
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
+    <Box component="form" onSubmit={handleSubmit} noValidate sx={{ width: '100%', maxWidth: 400 }}>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <TextField
+        label="Name"
+        name="name"
+        type="text"
+        value={formData.name}
+        onChange={handleChange}
+        fullWidth
+        margin="normal"
+        required
+      />
       <TextField
         label="Email"
+        name="email"
         type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        value={formData.email}
+        onChange={handleChange}
         fullWidth
         margin="normal"
         required
       />
-      {/* <TextField
-        label="Username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        fullWidth
-        margin="normal"
-        required
-      /> */}
       <TextField
         label="Password"
+        name="password"
         type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        value={formData.password}
+        onChange={handleChange}
         fullWidth
         margin="normal"
         required
-      />
-
-      <TextField
-        label="address"
-        type="address"
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        fullWidth
-        margin="normal"
-        required
+        minLength={6}
       />
       <TextField
-        label="phone"
-        type="phone"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
+        label="Phone"
+        name="phone"
+        type="tel"
+        value={formData.phone}
+        onChange={handleChange}
         fullWidth
         margin="normal"
         required
       />
       <TextField
-        label="name"
-        type="name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
+        label="Address"
+        name="address"
+        type="text"
+        value={formData.address}
+        onChange={handleChange}
         fullWidth
         margin="normal"
         required
       />
-
       <Button
         type="submit"
         variant="contained"
