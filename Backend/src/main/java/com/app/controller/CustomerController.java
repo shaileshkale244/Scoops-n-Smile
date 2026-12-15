@@ -1,9 +1,9 @@
 package com.app.controller;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,16 +13,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.app.dto.AuthResponse;
-import com.app.entities.Customer;
+import com.app.dto.ApiResponse;
+import com.app.dto.CustomerDto;
+import com.app.dto.PageResponse;
 import com.app.security.JwtUtil;
 import com.app.security.UnifiedUserDetailsService;
 import com.app.service.CustomerService;
 
 @RestController
-@RequestMapping("/api/customers")
+@RequestMapping("/api/v1/customers")
 public class CustomerController {
 
     @Autowired
@@ -35,74 +37,70 @@ public class CustomerController {
     private UnifiedUserDetailsService userDetailsService;
 
     @GetMapping
-    public ResponseEntity<?> listAllCustomers() {
-        try {
-            List<Customer> allCustomers = customerService.getAllCustomers();
-            return ResponseEntity.status(HttpStatus.OK).body(allCustomers);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<ApiResponse<PageResponse<CustomerDto>>> listAllCustomers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+
+        Sort sort = sortDir.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        PageResponse<CustomerDto> customers = customerService.getAllCustomers(pageable);
+        return ResponseEntity.ok(ApiResponse.success(customers));
     }
 
-    @GetMapping("/byId/{customerId}")
-    public ResponseEntity<?> customerById(@PathVariable Long customerId) {
-        try {
-            Customer customerById = customerService.getCustomerById(customerId);
-            return ResponseEntity.status(HttpStatus.OK).body(customerById);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    @GetMapping("/{customerId}")
+    public ResponseEntity<ApiResponse<CustomerDto>> customerById(@PathVariable Long customerId) {
+        CustomerDto customer = customerService.getCustomerById(customerId);
+        return ResponseEntity.ok(ApiResponse.success(customer));
     }
 
-    @GetMapping("/byEmail/{email}")
-    public ResponseEntity<?> customerByEmail(@PathVariable String email) {
-        try {
-            Customer customerByEmail = customerService.getCustomerByEmail(email);
-            return ResponseEntity.status(HttpStatus.OK).body(customerByEmail);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    @GetMapping("/email/{email}")
+    public ResponseEntity<ApiResponse<CustomerDto>> customerByEmail(@PathVariable String email) {
+        CustomerDto customer = customerService.getCustomerByEmail(email);
+        return ResponseEntity.ok(ApiResponse.success(customer));
     }
 
     @PostMapping
-    public ResponseEntity<?> addCustomer(@Validated @RequestBody Customer customer) {
-        try {
-            Customer newCustomer = customerService.addNewCustomer(customer);
+    public ResponseEntity<ApiResponse<com.app.dto.AuthResponse>> addCustomer(@Validated @RequestBody com.app.dto.RegisterRequestDto registerRequest) {
+        CustomerDto newCustomer = customerService.addNewCustomer(
+                CustomerDto.builder()
+                        .name(registerRequest.getName())
+                        .email(registerRequest.getEmail())
+                        .phone(registerRequest.getPhone())
+                        .address(registerRequest.getAddress())
+                        .build());
 
-            // Generate JWT token for the new customer
-            var userDetails = userDetailsService.loadUserByUsername(newCustomer.getEmail());
-            String token = jwtUtil.generateToken(userDetails);
+        // Generate JWT token for the new customer
+        var userDetails = userDetailsService.loadUserByUsername(newCustomer.getEmail());
+        String token = jwtUtil.generateToken(userDetails);
 
-            // Return token along with user info
-            return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(
+        // Return token along with user info
+        com.app.dto.AuthResponse authResponse = new com.app.dto.AuthResponse(
                 token,
                 newCustomer.getEmail(),
                 "ROLE_CUSTOMER",
                 newCustomer.getName(),
                 newCustomer.getId()
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+        );
+
+        return ResponseEntity
+                .status(201)
+                .body(ApiResponse.created(authResponse, "Customer registered successfully"));
     }
 
     @PutMapping("/{cid}")
-    public ResponseEntity<?> editCustomer(@PathVariable Long cid, @Validated @RequestBody Customer customer) {
-        try {
-            Customer updateCustomer = customerService.updateCustomer(cid, customer);
-            return ResponseEntity.status(HttpStatus.OK).body(updateCustomer);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<ApiResponse<CustomerDto>> editCustomer(@PathVariable Long cid, @Validated @RequestBody CustomerDto customerDto) {
+        CustomerDto updatedCustomer = customerService.updateCustomer(cid, customerDto);
+        return ResponseEntity.ok(ApiResponse.success(updatedCustomer, "Customer updated successfully"));
     }
 
     @DeleteMapping("/{customerId}")
-    public ResponseEntity<?> removeCustomer(@PathVariable Long customerId) {
-        try {
-            String deleteCustomer = customerService.deleteCustomer(customerId);
-            return ResponseEntity.status(HttpStatus.OK).body(deleteCustomer);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<ApiResponse<String>> removeCustomer(@PathVariable Long customerId) {
+        String message = customerService.deleteCustomer(customerId);
+        return ResponseEntity.ok(ApiResponse.success(message, "Customer deleted successfully"));
     }
 }

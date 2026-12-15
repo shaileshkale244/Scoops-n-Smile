@@ -1,16 +1,27 @@
-# Compiled class file
+
+# ==========================================
+# Java Compiled Files
+# ==========================================
 *.class
 
-# Log file
+# ==========================================
+# Java Logs
+# ==========================================
 *.log
 
-# BlueJ files
+# ==========================================
+# BlueJ
+# ==========================================
 *.ctxt
 
-# Mobile Tools for Java (J2ME)
+# ==========================================
+# Java Mobile Tools (J2ME)
+# ==========================================
 .mtj.tmp/
 
-# Package Files #
+# ==========================================
+# Java Package / Archive Files
+# ==========================================
 *.jar
 *.war
 *.nar
@@ -19,6 +30,11 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# Allow Maven Wrapper JAR
+!.mvn/wrapper/maven-wrapper.jar
+
+# ==========================================
+# JVM Crash Logs
+# ==========================================
 hs_err_pid*
 replay_pid*

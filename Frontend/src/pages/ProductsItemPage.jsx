@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Loading from '../components/Loading';
 import Error from '../components/Error';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { addProduct, deleteProduct } from '../features/cart/CartSlice';
+import { displayProduct, getProducts } from '../features/products/ProductsSlice';
 import { useAuth } from '../hooks/useAuth';
 import {
   Box,
@@ -24,14 +25,24 @@ import { PageContainer } from '../styles/page/containers';
 import { Colors } from '../styles/theme/theme';
 
 const ProductsItemPage = () => {
+  const { productId } = useParams();
   const dispatch = useDispatch();
   const { isAuth } = useAuth();
-  const { error, loading, product } = useSelector((state) => state.products);
+  const { error, loading, product, products } = useSelector((state) => state.products);
   const { cartProducts } = useSelector((state) => state.cart);
-  const productQuantity = cartProducts?.find((item) => item.id === product.id);
+
+  // Find product either from the displayed product or from the products list
+  const currentProduct = product || products?.find(p => p.id === parseInt(productId));
+  const productQuantity = currentProduct ? cartProducts?.find((item) => item.id === currentProduct.id) : null;
   const quantity = productQuantity?.quantity;
 
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (productId && (!product || product.id !== parseInt(productId))) {
+      dispatch(getProducts({ page: 0, size: 50 })); // Fetch enough products to find the one we need
+    }
+  }, [productId, product, dispatch]);
 
   const handleClick = () => {
     setOpen(true);
@@ -63,6 +74,10 @@ const ProductsItemPage = () => {
     </>
   );
 
+  if (!currentProduct) {
+    return loading ? <Loading /> : <Error />;
+  }
+
   return (
     <>
       {loading ? (
@@ -87,7 +102,7 @@ const ProductsItemPage = () => {
                 mb: { xs: '2rem' },
                 marginRight: { md: '3.5rem' },
               }}
-              image={product.image}
+              image={currentProduct.image}
             />
             <Box sx={{ width: { xs: '90vw', md: '80vw' } }}>
               <Typography
@@ -95,22 +110,19 @@ const ProductsItemPage = () => {
                 sx={{ color: Colors.primary, mb: '1rem' }}
                 onClick={() => console.log(quantity)}
               >
-                {product.category}
+                {currentProduct.flavor}
               </Typography>
               <Typography variant="h5" sx={{ mb: '1rem' }}>
-                {product.name}
+                {currentProduct.name}
               </Typography>
               <Typography variant="h6" sx={{ mb: '1rem' }}>
-                {/* Rating {product.rating && product.rating.rate} */}
-                <Rating name="read-only" value={product.rating} readOnly />
-                {/* Rating {product.rating} */}
+                <Rating name="read-only" value={currentProduct.rating} readOnly />
               </Typography>
               <Typography variant="body1" sx={{ mb: '2rem' }}>
-                {/* {product.description.substring(0, 300)} */}
-                {product.description}
+                {currentProduct.description}
               </Typography>
               <Typography variant="h4" sx={{ mb: '1.5rem' }}>
-                Rs. {product.price}
+                Rs. {currentProduct.price}
               </Typography>
 
               <Box
@@ -123,13 +135,13 @@ const ProductsItemPage = () => {
                 {quantity ? (
                   <AmountButtons>
                     <RemoveIcon
-                      onClick={() => dispatch(deleteProduct(product))}
+                      onClick={() => dispatch(deleteProduct(currentProduct))}
                       aria-label="Remove one unit"
                     />
 
                     <Typography>{quantity ? quantity : 0}</Typography>
                     <AddIcon
-                      onClick={() => dispatch(addProduct(product))}
+                      onClick={() => dispatch(addProduct(currentProduct))}
                       aria-label="Add one unit"
                     />
                   </AmountButtons>
@@ -137,7 +149,7 @@ const ProductsItemPage = () => {
                   <Button
                     variant="outlined"
                     onClick={() =>
-                      isAuth ? dispatch(addProduct(product)) : handleClick()
+                      isAuth ? dispatch(addProduct(currentProduct)) : handleClick()
                     }
                     aria-label="Buy"
                   >

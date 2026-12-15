@@ -1,14 +1,14 @@
 package com.app.service.Impl;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.app.custom_exception.CustomException;
-import com.app.dto.OrderRequest;
-import com.app.dto.ProductQuantity;
+import com.app.dto.OrderDto;
+import com.app.dto.PageResponse;
 import com.app.entities.Customer;
 import com.app.entities.Order;
 import com.app.entities.OrderStatus;
@@ -32,76 +32,43 @@ public class OrderServiceImpl implements OrderService {
 
 	@Autowired
 	private ProductRepository productRepository;
-	
+
 	@Autowired
 	private BillService billService;
 
 	@Override
-	public List<Order> getAllOrdersByCustomer(Long cid) {
-		Customer customer = customerRepository.findById(cid).orElseThrow();
-		return orderRepository.findAllByCustomer(customer);
+	public PageResponse<OrderDto> getAllOrdersByCustomer(Long cid, Pageable pageable) {
+		Customer customer = customerRepository.findById(cid)
+				.orElseThrow(() -> new CustomException("Customer not found with id: " + cid));
+		Page<Order> page = orderRepository.findAllByCustomer(customer, pageable);
+		return PageResponse.of(page.map(OrderDto::fromEntity));
 	}
 
 	@Override
-	public List<Order> getAllOrdersByStatus(String status) {
-		OrderStatus orderStatus = OrderStatus.valueOf(status);
-		return orderRepository.findAllByStatus(orderStatus);
+	public PageResponse<OrderDto> getAllOrdersByStatus(String status, Pageable pageable) {
+		OrderStatus orderStatus = OrderStatus.valueOf(status.toUpperCase());
+		Page<Order> page = orderRepository.findAllByStatus(orderStatus, pageable);
+		return PageResponse.of(page.map(OrderDto::fromEntity));
 	}
 
 	@Override
-	public List<Order> getAllOrders() {
-		return orderRepository.findAll();
+	public PageResponse<OrderDto> getAllOrders(Pageable pageable) {
+		Page<Order> page = orderRepository.findAll(pageable);
+		return PageResponse.of(page.map(OrderDto::fromEntity));
 	}
 
 	@Override
-	public Order getOrderById(Long id) {
-		return orderRepository.findById(id).orElseThrow();
+	public OrderDto getOrderById(Long id) {
+		Order order = orderRepository.findById(id)
+				.orElseThrow(() -> new CustomException("Order not found with id: " + id));
+		return OrderDto.fromEntity(order);
 	}
 
 	@Override
-	public Order createOrder(Order order) {
-
-		if (order.getCustomer() != null && order.getCustomer().getId() != null) {
-			Customer customer = customerRepository.findById(order.getCustomer().getId()).orElse(null);
-			order.setCustomer(customer);
-		}
-
-		// Ensure products exist and set in order items
-		for (Order_Item item : order.getItems()) {
-			if (item.getProduct() != null && item.getProduct().getId() != null) {
-				Product product = productRepository.findById(item.getProduct().getId()).orElse(null);
-				item.setProduct(product);
-			}
-			item.setOrder(order);
-		}
-
-		return orderRepository.save(order);
-	}
-
-	@Override
-	public Order updateOrder(Long oid, Order updatedOrder) {
-		if (orderRepository.existsById(oid)) {
-			return orderRepository.save(updatedOrder);
-		}
-		throw new CustomException("order not found");
-	}
-
-	@Override
-	public String deleteOrder(Long id) {
-		if (orderRepository.existsById(id)) {
-			orderRepository.deleteById(id);
-			return "order deleted";
-		}
-		throw new CustomException("order not deleted");
-
-	}
-
-	// creating orders from the dto
-	@Override
-	public Order createOrder(OrderRequest OrderRequest) {
+	public OrderDto createOrder(OrderDto.OrderRequestDto orderRequest) {
 		// Validate customer
-		Customer customer = customerRepository.findById(OrderRequest.getCustomerId())
-				.orElseThrow(() -> new RuntimeException("Customer not found"));
+		Customer customer = customerRepository.findById(orderRequest.getCustomerId())
+				.orElseThrow(() -> new CustomException("Customer not found with id: " + orderRequest.getCustomerId()));
 
 		// Create new order
 		Order order = new Order();
@@ -109,9 +76,9 @@ public class OrderServiceImpl implements OrderService {
 		order.setStatus(OrderStatus.PENDING);
 
 		// Add products to the order
-		for (ProductQuantity pq : OrderRequest.getProducts()) {
+		for (OrderDto.OrderItemRequestDto pq : orderRequest.getProducts()) {
 			Product product = productRepository.findById(pq.getProductId())
-					.orElseThrow(() -> new RuntimeException("Product not found"));
+					.orElseThrow(() -> new CustomException("Product not found with id: " + pq.getProductId()));
 
 			Order_Item orderItem = new Order_Item();
 			orderItem.setProduct(product);
@@ -123,11 +90,32 @@ public class OrderServiceImpl implements OrderService {
 
 		// Save order
 		Order savedOrder = orderRepository.save(order);
-		
+
 		// Bill Generation for order
 		billService.generateBill(savedOrder);
-		
-		return savedOrder;
+
+		return OrderDto.fromEntity(savedOrder);
+	}
+
+	@Override
+	public OrderDto updateOrderStatus(Long oid, String status) {
+		Order order = orderRepository.findById(oid)
+				.orElseThrow(() -> new CustomException("Order not found with id: " + oid));
+
+		OrderStatus newStatus = OrderStatus.valueOf(status.toUpperCase());
+		order.setStatus(newStatus);
+
+		Order updatedOrder = orderRepository.save(order);
+		return OrderDto.fromEntity(updatedOrder);
+	}
+
+	@Override
+	public String deleteOrder(Long id) {
+		if (!orderRepository.existsById(id)) {
+			throw new CustomException("Order not found with id: " + id);
+		}
+		orderRepository.deleteById(id);
+		return "Order deleted successfully";
 	}
 
 }

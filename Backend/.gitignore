@@ -1,10 +1,53 @@
+
+# ==========================================
+# HELP / Documentation
+# ==========================================
 HELP.md
+
+# ==========================================
+# Java / Maven / Spring Boot
+# ==========================================
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### STS ###
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven Wrapper
+.mvn/wrapper/maven-wrapper.jar
+
+# ==========================================
+# React / Node.js
+# ==========================================
+node_modules/
+.pnp/
+.pnp.js
+build/
+dist/
+coverage/
+.npm/
+.eslintcache
+
+# ==========================================
+# Environment Variables / Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+application-local.properties
+application-local.yml
+application-secret.properties
+application-secret.yml
+
+# ==========================================
+# Spring Tool Suite (STS)
+# ==========================================
 .apt_generated
 .classpath
 .factorypath
@@ -13,21 +56,62 @@ target/
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
-.idea
+# ==========================================
+# IntelliJ IDEA
+# ==========================================
+.idea/
 *.iws
 *.iml
 *.ipr
 
-### NetBeans ###
+# ==========================================
+# Eclipse
+# ==========================================
+.metadata/
+bin/
+
+# ==========================================
+# NetBeans
+# ==========================================
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
 
-### VS Code ###
+# ==========================================
+# VS Code
+# ==========================================
 .vscode/
+
+# ==========================================
+# Logs
+# ==========================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# Operating System
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Temporary Files
+# ==========================================
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.orig
+
+# ==========================================
+# Database backups
+# ==========================================
+*.sqlite
+*.sqlite3
+*.sql.backup

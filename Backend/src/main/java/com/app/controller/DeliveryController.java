@@ -1,75 +1,124 @@
 package com.app.controller;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
-import com.app.dto.AsignDeliveryPerson;
-import com.app.dto.DeliveryResponse;
-import com.app.dto.OtpVerification;
-import com.app.entities.Delivery;
+import com.app.dto.ApiResponse;
+import com.app.dto.DeliveryDto;
+import com.app.dto.PageResponse;
 import com.app.service.DeliveryService;
-import com.app.service.OrderService;
 
-@CrossOrigin(origins = "http://localhost:3000")
 @RestController
-@RequestMapping("/api/deliveries")
+@RequestMapping("/api/v1/deliveries")
 public class DeliveryController {
 
-	@Autowired
-	private DeliveryService deliveryService;
-	@Autowired
-	private OrderService orderService;
+    @Autowired
+    private DeliveryService deliveryService;
 
-	@PostMapping("/{oid}")
-	public String postMethodName(@PathVariable Long oid) {
+    @PostMapping
+    public ResponseEntity<ApiResponse<DeliveryDto>> createDelivery(@Validated @RequestBody DeliveryDto deliveryDto) {
+        try {
+            DeliveryDto created = deliveryService.createDelivery(deliveryDto);
+            return ResponseEntity.status(201).body(ApiResponse.created(created, "Delivery created successfully"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
-		Delivery delivery = deliveryService.createDelivery(orderService.getOrderById(oid));
-		return "Delivery created" + delivery.getId();
-	}
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<DeliveryDto>> getDeliveryById(@PathVariable Long id) {
+        try {
+            DeliveryDto delivery = deliveryService.getDeliveryById(id);
+            return ResponseEntity.ok(ApiResponse.success(delivery));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(404).body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
-	@GetMapping("/{deliverypersonID}")
-	public ResponseEntity<?> getAllDeliveriesByDeliveryPerson(@PathVariable Long deliverypersonID) {
-		try {
-			List<DeliveryResponse> allDeliveries = deliveryService.getAllByDeliveryPerson(deliverypersonID);
-			return ResponseEntity.status(HttpStatus.OK).body(allDeliveries);
-		} catch (RuntimeException e) {
-			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-		}
-	}
+    @GetMapping("/order/{orderId}")
+    public ResponseEntity<ApiResponse<DeliveryDto>> getDeliveryByOrderId(@PathVariable Long orderId) {
+        try {
+            DeliveryDto delivery = deliveryService.getDeliveryByOrderId(orderId);
+            return ResponseEntity.ok(ApiResponse.success(delivery));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(404).body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
-	@PostMapping
-	public ResponseEntity<?> verifyOTP(@RequestBody OtpVerification verification) {
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<DeliveryDto>> updateDelivery(
+            @PathVariable Long id,
+            @Validated @RequestBody DeliveryDto deliveryDto) {
+        deliveryDto.setId(id);
+        try {
+            DeliveryDto updated = deliveryService.updateDelivery(deliveryDto);
+            return ResponseEntity.ok(ApiResponse.success(updated, "Delivery updated"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
-		try {
-			Boolean verifyOtp = deliveryService.verifyOtp(verification.getOrderId(), verification.getOtpcode());
-			return ResponseEntity.status(HttpStatus.OK).body(verifyOtp);
-		} catch (RuntimeException e) {
-			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-		}
-	}
-	
-	@PostMapping("/asign-delivery-person")
-	public ResponseEntity<?> assignDeliveryPerson(@RequestBody AsignDeliveryPerson asignDeliveryPerson) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteDelivery(@PathVariable Long id) {
+        try {
+            deliveryService.deleteDelivery(id);
+            return ResponseEntity.ok(ApiResponse.success(null, "Delivery deleted"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
-		try {
-			 Delivery delivery = deliveryService.assignDeliveryPerson(asignDeliveryPerson.getDeliveryPersonId(),asignDeliveryPerson.getOrderId());
-			 
-			 System.out.println(delivery.getId()+"controller");
-			return ResponseEntity.status(HttpStatus.OK).body(delivery);
-		} catch (RuntimeException e) {
-			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-		}
-	}
+    @PostMapping("/{orderId}/assign-delivery-person/{deliveryPersonId}")
+    public ResponseEntity<ApiResponse<DeliveryDto>> assignDeliveryPerson(
+            @PathVariable Long orderId,
+            @PathVariable Long deliveryPersonId) {
+        try {
+            DeliveryDto delivery = deliveryService.assignDeliveryPerson(deliveryPersonId, orderId);
+            return ResponseEntity.ok(ApiResponse.success(delivery, "Delivery person assigned"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
+    @PostMapping("/{orderId}/verify-otp")
+    public ResponseEntity<ApiResponse<Boolean>> verifyOtp(
+            @PathVariable Long orderId,
+            @RequestParam String otpCode) {
+        try {
+            Boolean verified = deliveryService.verifyOtp(orderId, otpCode);
+            return ResponseEntity.ok(ApiResponse.success(verified, verified ? "OTP verified" : "Invalid OTP"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 
+    @GetMapping("/delivery-person/{deliveryPersonId}")
+    public ResponseEntity<ApiResponse<PageResponse<DeliveryDto>>> getDeliveriesByDeliveryPerson(
+            @PathVariable Long deliveryPersonId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+        PageResponse<DeliveryDto> deliveries = deliveryService.getDeliveriesByDeliveryPerson(deliveryPersonId, pageable);
+        return ResponseEntity.ok(ApiResponse.success(deliveries));
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<PageResponse<DeliveryDto>>> getAllDeliveries(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        Sort sort = sortDir.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+        PageResponse<DeliveryDto> deliveries = deliveryService.getAllDeliveries(pageable);
+        return ResponseEntity.ok(ApiResponse.success(deliveries));
+    }
 }

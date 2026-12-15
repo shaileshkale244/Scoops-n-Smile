@@ -1,58 +1,9 @@
 import React, { useEffect, useState } from 'react'
-
-import { Card, CardContent, Typography, TextField, Button, Box } from '@mui/material';
+import { Card, CardContent, Typography, TextField, Button, Box, Alert, CircularProgress } from '@mui/material';
 import { useSelector } from 'react-redux';
-import axios from 'axios';
+import { fetchDeliveriesByDeliveryPerson, verifyDeliveryOtp } from '../api/api';
 
 const DeliveriesList = () => {
-    // const [deliveries, setDeliveries] = useState([]);
-    // const [otp, setOtp] = useState({});
-    // const [verificationStatus, setVerificationStatus] = useState({});
-    // const [otpStatus, setOtpStatus] = useState(false);
-    // const [loading, setLoading] = useState(true);
-    // const [error, setError] = useState(null);
-
-    // const { id } = useSelector((state) => state.user);
-    // useEffect(() => {
-    //     const fetchDeliveries = async () => {
-    //         try {
-    //             const response = await axios.get(`http://localhost:8080/api/deliveries/${id}`);
-    //             setDeliveries(response.data);
-    //             setLoading(false);
-    //         } catch (err) {
-    //             setError(err.message);
-    //             setLoading(false);
-    //         }
-    //     };
-
-    //     fetchDeliveries();
-    // }, []);
-
-    // const handleOtpChange = (e, deliveryId) => {
-    //     setOtp({ ...otp, [deliveryId]: e.target.value });
-    // };
-
-    // const handleVerifyOtp = (deliveryId, orderId) => {
-    //     const otpcode = otp[deliveryId];
-    //     const verifyOtp = async () => {
-    //         try {
-    //             const response = await axios.post(`http://localhost:8080/api/deliveries`, { orderId, otpcode });
-    //             response.data?setOtpStatus(true):setOtpStatus(false);
-    //             setLoading(false);
-    //         } catch (err) {
-    //             setError(err.message);
-    //             setLoading(false);
-    //         }
-    //     };
-    //     verifyOtp();
-
-    //     if (otpStatus) {        
-    //         setVerificationStatus({ ...verificationStatus, [deliveryId]: 'Verified' });
-    //     } else {
-    //         setVerificationStatus({ ...verificationStatus, [deliveryId]: 'Invalid OTP' });
-    //     }
-    // };
-
     const [deliveries, setDeliveries] = useState([]);
     const [otp, setOtp] = useState({});
     const [verificationStatus, setVerificationStatus] = useState({});
@@ -64,8 +15,15 @@ const DeliveriesList = () => {
     useEffect(() => {
         const fetchDeliveries = async () => {
             try {
-                const response = await axios.get(`http://localhost:8080/api/deliveries/${id}`);
-                setDeliveries(response.data);
+                const response = await fetchDeliveriesByDeliveryPerson(id);
+                // Handle new paginated API response
+                if (response.data.success && response.data.data && response.data.data.content) {
+                    setDeliveries(response.data.data.content);
+                } else if (response.data.success && response.data.data) {
+                    setDeliveries(response.data.data);
+                } else {
+                    setDeliveries(response.data);
+                }
                 setLoading(false);
             } catch (err) {
                 setError(err.message);
@@ -82,10 +40,18 @@ const DeliveriesList = () => {
 
     const handleVerifyOtp = async (deliveryId, orderId) => {
         const otpcode = otp[deliveryId];
-        try {
-            const response = await axios.post(`http://localhost:8080/api/deliveries`, { orderId, otpcode });
+        if (!otpcode) {
+            setVerificationStatus((prev) => ({
+                ...prev,
+                [deliveryId]: 'Please enter OTP',
+            }));
+            return;
+        }
 
-            if (response.data) {
+        try {
+            const response = await verifyDeliveryOtp(deliveryId, otpcode);
+
+            if (response.data.success) {
                 setVerificationStatus((prev) => ({
                     ...prev,
                     [deliveryId]: 'Verified',
@@ -93,7 +59,7 @@ const DeliveriesList = () => {
             } else {
                 setVerificationStatus((prev) => ({
                     ...prev,
-                    [deliveryId]: 'Invalid OTP',
+                    [deliveryId]: response.data.message || 'Invalid OTP',
                 }));
             }
         } catch (err) {
@@ -105,32 +71,56 @@ const DeliveriesList = () => {
         }
     };
 
+    if (loading) {
+        return (
+            <Box sx={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
     return (
         <Box sx={{ padding: '2rem' }}>
+            {error && (
+                <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+                    {error}
+                </Alert>
+            )}
+            {deliveries.length === 0 && (
+                <Typography variant="h6" sx={{ textAlign: 'center', py: 4 }}>
+                    No deliveries assigned yet
+                </Typography>
+            )}
             {deliveries.map((delivery) => (
-                <Card key={delivery.deliveryId} sx={{ marginBottom: '1rem' }}>
+                <Card key={delivery.id} sx={{ marginBottom: '1rem' }}>
                     <CardContent>
-                        <Typography variant="h6">Delivery ID: {delivery.deliveryId}</Typography>
-                        <Typography variant="body1">Order: {delivery.orderId}</Typography>
+                        <Typography variant="h6">Delivery ID: {delivery.id}</Typography>
+                        <Typography variant="body1">Order ID: {delivery.orderId}</Typography>
                         <Typography variant="body2">Delivery Date: {delivery.deliveryDate}</Typography>
-                        <Typography variant="body2">DeliveryStatus: {delivery.status}</Typography>
+                        <Typography variant="body2">Delivery Status: {delivery.status}</Typography>
 
                         <Box sx={{ marginTop: '1rem' }}>
                             <TextField
                                 label="Enter OTP"
                                 variant="outlined"
-                                value={otp[delivery.deliveryId] || ''}
-                                onChange={(e) => handleOtpChange(e, delivery.deliveryId)}
+                                value={otp[delivery.id] || ''}
+                                onChange={(e) => handleOtpChange(e, delivery.id)}
                                 sx={{ marginRight: '1rem' }}
+                                disabled={verificationStatus[delivery.id] === 'Verified'}
                             />
-                            <Button variant="contained" color="primary" onClick={() => handleVerifyOtp(delivery.deliveryId,delivery.orderId)}>
+                            <Button
+                                variant="contained"
+                                color="primary"
+                                onClick={() => handleVerifyOtp(delivery.id, delivery.orderId)}
+                                disabled={verificationStatus[delivery.id] === 'Verified'}
+                            >
                                 Verify OTP
                             </Button>
                         </Box>
 
-                        {verificationStatus[delivery.deliveryId] && (
-                            <Typography variant="body2" color={verificationStatus[delivery.deliveryId] === 'Verified' ? 'green' : 'red'} sx={{ marginTop: '0.5rem' }}>
-                                {verificationStatus[delivery.deliveryId]}
+                        {verificationStatus[delivery.id] && (
+                            <Typography variant="body2" color={verificationStatus[delivery.id] === 'Verified' ? 'success' : 'error'} sx={{ marginTop: '0.5rem' }}>
+                                {verificationStatus[delivery.id]}
                             </Typography>
                         )}
                     </CardContent>

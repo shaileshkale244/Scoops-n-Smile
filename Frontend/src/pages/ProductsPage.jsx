@@ -1,5 +1,5 @@
-import React from 'react';
-import Products from '../components/Products';
+import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Typography,
   Box,
@@ -9,58 +9,62 @@ import {
   FormControl,
   InputLabel,
   Select,
+  Pagination,
+  Grid,
 } from '@mui/material';
-// import { Colors } from '../styles/theme/theme';
-// import { useDispatch, useSelector } from 'react-redux';
+import Products from '../components/Products';
 import {
   filterProducts,
   sortProducts,
   setSortingOption,
+  getProducts,
+  setPagination,
 } from '../features/products/ProductsSlice';
 import { PageContainer } from '../styles/page/containers';
 
-import { useState, useEffect } from 'react';
+const sortingOptions = [
+  'Top Rated',
+  'Price (High to Low)',
+  'Price (Low to High)',
+];
+
+const filterOptions = ['All', 'Chocolate', 'Vanilla', 'Strawberry', 'Mango', 'Butterscotch'];
 
 const ProductsPage = () => {
-  // const filterButtons = [
-  //   'All',
-  //   "Men's clothing",
-  //   "Women's clothing",
-  //   'Jewelery',
-  //   'Electronics',
-  // ];
+  const dispatch = useDispatch();
+  const { filteredProducts, sortingOption, page, size, totalPages, totalElements } = useSelector(
+    (state) => state.products
+  );
+  const [currentPage, setCurrentPage] = useState(page);
+  const [sortingValue, setSortingValue] = useState(sortingOption || 'Top Rated');
 
-  // const sortingOptions = [
-  //   'Top Rated',
-  //   'Price (High to Low)',
-  //   'Price (Low to High)',
-  // ];
+  useEffect(() => {
+    dispatch(getProducts({ page: currentPage, size }));
+  }, [currentPage, size, dispatch]);
 
-  // const [sortingValue, setSortingValue] = useState('Top Rated');
+  useEffect(() => {
+    dispatch(setSortingOption(sortingValue));
+    dispatch(sortProducts());
+  }, [sortingValue, dispatch]);
 
-  // const dispatch = useDispatch();
-  // const { filteredProducts, sortingOption } = useSelector(
-  //   (state) => state.products
-  // );
+  const handlePageChange = (event, value) => {
+    setCurrentPage(value - 1);
+    dispatch(setPagination({ page: value - 1 }));
+  };
 
-  // const handleChange = (event) => {
-  //   setSortingValue(event.target.value);
-  // };
+  const handleSortChange = (event) => {
+    setSortingValue(event.target.value);
+  };
 
-  // useEffect(() => {
-  //   dispatch(setSortingOption(sortingValue));
-  //   dispatch(sortProducts());
-  // }, [filteredProducts, sortingOption, sortingValue]);
-
-  // useEffect(() => {
-  //   dispatch(setSortingOption('Top Rated'));
-  // }, []);
+  const handleFilterChange = (filter) => {
+    dispatch(filterProducts(filter));
+  };
 
   return (
     <PageContainer>
-      {/* <Typography variant="h4" sx={{ textAlign: "center", mb: "2rem" }}>
-        Shop by category
-      </Typography> */}
+      <Typography variant="h4" sx={{ textAlign: "center", mb: "2rem" }}>
+        Our Flavors
+      </Typography>
 
       <Box
         sx={{
@@ -68,84 +72,64 @@ const ProductsPage = () => {
           justifyContent: 'center',
           alignItems: 'center',
           flexDirection: { md: 'row', xs: 'column' },
+          flexWrap: 'wrap',
+          gap: '1rem',
+          mb: '2rem',
         }}
       >
-        {/* <ButtonGroup
-          sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap' }}
-          color="primary"
-          aria-label="medium secondary button group"
-        >
-          {filterButtons.map((button, key) => (
+        <ButtonGroup color="primary" aria-label="filter button group" size="small">
+          {filterOptions.map((filter, index) => (
             <Button
-              variant="contained"
-              sx={{ margin: '.5rem' }}
-              onClick={() => dispatch(filterProducts(button.toLowerCase()))}
-              key={key}
-              aria-label={button}
+              variant="outlined"
+              key={index}
+              onClick={() => handleFilterChange(filter === 'All' ? 'all' : filter.toLowerCase())}
+              aria-label={filter}
             >
-              {button}
+              {filter}
             </Button>
           ))}
-        </ButtonGroup> */}
-        {/* <FormControl
-          sx={{ width: '13rem', margin: { xs: '.5rem' } }}
-          size="small"
-        >
+        </ButtonGroup>
+
+        <FormControl sx={{ width: '13rem', minWidth: '150px' }} size="small">
+          <InputLabel id="sort-label">Sort By</InputLabel>
           <Select
+            labelId="sort-label"
             value={sortingValue}
+            label="Sort By"
             displayEmpty
-            onChange={handleChange}
-            sx={{ padding: '' }}
+            onChange={handleSortChange}
           >
             {sortingOptions.map((item) => (
-              <MenuItem value={item}>{item}</MenuItem>
+              <MenuItem value={item} key={item}>{item}</MenuItem>
             ))}
           </Select>
-        </FormControl> */}
-
-        {/* <List component="nav" aria-label="Device settings">
-          <ListItem
-            button
-            aria-haspopup="listbox"
-            aria-controls="lock-menu"
-            aria-expanded={open ? "true" : undefined}
-            onClick={handleClickListItem}
-            sx={{
-              width: "10rem",
-              height: "2.35rem",
-              backgroundColor: Colors.primaryLight,
-              textAlign: "center",
-              borderRadius: "4px",
-              color: Colors.white,
-            }}
-          >
-            <ListItemText
-              secondary={sortingOptions[selectedIndex]}
-              sx={{ color: Colors.white }}
-            />
-          </ListItem>
-        </List>
-        <Menu
-          anchorEl={anchorEl}
-          open={open}
-          onClose={handleClose}
-          MenuListProps={{
-            "aria-labelledby": "lock-button",
-            role: "listbox",
-          }}
-        >
-          {sortingOptions.map((option, index) => (
-            <MenuItem
-              key={option}
-              selected={index === selectedIndex}
-              onClick={(event) => handleMenuItemClick(event, index)}
-            >
-              {option}
-            </MenuItem>
-          ))}
-        </Menu> */}
+        </FormControl>
       </Box>
+
       <Products />
+
+      {totalPages > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: '2rem' }}>
+          <Pagination
+            count={totalPages}
+            page={currentPage + 1}
+            onChange={handlePageChange}
+            color="primary"
+            variant="outlined"
+            shape="rounded"
+            showFirstButton
+            showLastButton
+            boundaryCount={1}
+            siblingCount={1}
+          />
+        </Box>
+      )}
+
+      {totalElements > 0 && (
+        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: '1rem' }}>
+          Showing {currentPage * size + 1} - {Math.min((currentPage + 1) * size, totalElements)} of {totalElements} products
+        </Typography>
+      )}
     </PageContainer>
   );
 };

@@ -1,28 +1,25 @@
 package com.app.service;
 
-import java.util.List;
-
-import com.app.dto.DeliveryResponse;
-import com.app.entities.Delivery;
-import com.app.entities.Order;
+import com.app.dto.DeliveryDto;
+import com.app.dto.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface DeliveryService {
+    DeliveryDto createDelivery(DeliveryDto deliveryDto);
 
-	 List<Delivery> getAllDeliveries();
-	 
-	 List<DeliveryResponse>getAllByDeliveryPerson(Long deliveryPersonId);
-	 
-	 Delivery getDeliveryById(Long id);
-	 
-	 Delivery getDeliveryByOrderId(Long oid);
-	 
-	 Delivery createDelivery(Order order);
-	 
-	 Delivery updateDelivery(Delivery delivery);
-	 
-	 String deleteDelivery(Long id);
-	 
-	 Delivery assignDeliveryPerson(Long deliveryPersonId, Long orderId);
-	 
-	 Boolean verifyOtp(Long orderId, String otpcode);
+    DeliveryDto getDeliveryById(Long id);
+
+    DeliveryDto getDeliveryByOrderId(Long orderId);
+
+    DeliveryDto updateDelivery(DeliveryDto deliveryDto);
+
+    void deleteDelivery(Long id);
+
+    DeliveryDto assignDeliveryPerson(Long deliveryPersonId, Long orderId);
+
+    Boolean verifyOtp(Long orderId, String otpCode);
+
+    PageResponse<DeliveryDto> getDeliveriesByDeliveryPerson(Long deliveryPersonId, Pageable pageable);
+
+    PageResponse<DeliveryDto> getAllDeliveries(Pageable pageable);
 }

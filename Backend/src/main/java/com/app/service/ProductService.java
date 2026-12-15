@@ -1,14 +1,15 @@
 package com.app.service;
 
-import java.util.List;
+import com.app.dto.PageResponse;
+import com.app.dto.ProductDto;
 
-import com.app.entities.Product;
+import org.springframework.data.domain.Pageable;
 
 public interface ProductService {
 
-	Product addNewProduct(Product product);
-	List<Product> getAllProducts();
-	Product updateProduct(Long id,Product product);
-	String deleteProduct(Long pid);
-	Product getById(Long id);
+    ProductDto addNewProduct(ProductDto productDto);
+    PageResponse<ProductDto> getAllProducts(Pageable pageable);
+    ProductDto updateProduct(Long id, ProductDto productDto);
+    String deleteProduct(Long pid);
+    ProductDto getById(Long id);
 }

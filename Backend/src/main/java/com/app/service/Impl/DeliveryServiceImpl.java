@@ -1,15 +1,17 @@
 package com.app.service.Impl;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.app.custom_exception.CustomException;
-import com.app.dto.DeliveryResponse;
+import com.app.dto.DeliveryDto;
+import com.app.dto.PageResponse;
 import com.app.entities.Bill;
 import com.app.entities.Delivery;
 import com.app.entities.Delivery_Person;
@@ -47,29 +49,14 @@ public class DeliveryServiceImpl implements DeliveryService {
 	private BillRepository billRepository;
 
 	@Override
-	public List<Delivery> getAllDeliveries() {
-		return deliveryRepository.findAll();
-	}
+	public DeliveryDto createDelivery(DeliveryDto deliveryDto) {
+		Order order = orderRepository.findById(deliveryDto.getOrderId())
+				.orElseThrow(() -> new CustomException("Order not found with id: " + deliveryDto.getOrderId()));
 
-	@Override
-	public Delivery getDeliveryById(Long id) {
-		Optional<Delivery> optional = deliveryRepository.findById(id);
-		return optional.orElseThrow(() -> new CustomException("Invalid Delivery Id"));
-	}
-
-	@Override
-	public Delivery getDeliveryByOrderId(Long oid) {
-		Order order = orderRepository.findById(oid).orElseThrow();
-		return deliveryRepository.findByOrder(order).orElseThrow();
-
-	}
-
-	@Override
-	public Delivery createDelivery(Order order) {
 		Delivery delivery = new Delivery();
 		Otp otp = otpService.createOtp(order);
 
-		// send the otpto the customer
+		// send the otp to the customer
 		emailService.sendOtpEmail(order.getCustomer().getEmail(), otp.getOtp_code());
 
 		delivery.setOrder(order);
@@ -77,50 +64,82 @@ public class DeliveryServiceImpl implements DeliveryService {
 		delivery.setOtp(otp);
 
 		Bill bill = billRepository.findByOrder(order);
-		bill.setPayment_status("Paid");
-		billRepository.save(bill);
+		if (bill != null) {
+			bill.setPayment_status("Paid");
+			billRepository.save(bill);
+		}
 
 		Delivery savedDelivery = deliveryRepository.save(delivery);
-		return savedDelivery;
+		return DeliveryDto.fromEntity(savedDelivery);
 	}
 
 	@Override
-	public Delivery updateDelivery(Delivery delivery) {
-		return deliveryRepository.save(delivery);
+	public DeliveryDto getDeliveryById(Long id) {
+		Delivery delivery = deliveryRepository.findById(id)
+				.orElseThrow(() -> new CustomException("Invalid Delivery Id: " + id));
+		return DeliveryDto.fromEntity(delivery);
 	}
 
 	@Override
-	public String deleteDelivery(Long id) {
+	public DeliveryDto getDeliveryByOrderId(Long orderId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new CustomException("Order not found with id: " + orderId));
+		Delivery delivery = deliveryRepository.findByOrder(order)
+				.orElseThrow(() -> new CustomException("Delivery not found for order: " + orderId));
+		return DeliveryDto.fromEntity(delivery);
+	}
+
+	@Override
+	public DeliveryDto updateDelivery(DeliveryDto deliveryDto) {
+		Delivery delivery = deliveryRepository.findById(deliveryDto.getId())
+				.orElseThrow(() -> new CustomException("Delivery not found with id: " + deliveryDto.getId()));
+
+		if (deliveryDto.getStatus() != null) {
+			delivery.setStatus(deliveryDto.getStatus());
+		}
+		if (deliveryDto.getDate() != null) {
+			delivery.setDate(deliveryDto.getDate());
+		}
+
+		Delivery savedDelivery = deliveryRepository.save(delivery);
+		return DeliveryDto.fromEntity(savedDelivery);
+	}
+
+	@Override
+	public void deleteDelivery(Long id) {
 		if (deliveryRepository.existsById(id)) {
 			deliveryRepository.deleteById(id);
-			return "Delivey Deleted";
+		} else {
+			throw new CustomException("Deletion operation of delivery failed - not found: " + id);
 		}
-		throw new CustomException("Deletion operation of delivery failed");
 	}
 
 	@Override
-	public Delivery assignDeliveryPerson(Long deliveryPersonId, Long orderId) {
-		Order order = orderRepository.findById(orderId).orElseThrow();
-		
-		System.out.println(order.getId());
-		Delivery delivery = deliveryRepository.findByOrder(order).orElseThrow();
-		
-		System.out.println(delivery.getId());
-		Delivery_Person delivery_Person = deliveryPersonRepository.findById(deliveryPersonId).orElseThrow();
-		
-		delivery.setDelivery_Person(delivery_Person);
-		System.out.println(delivery.getDelivery_Person().getName()); 
-		return deliveryRepository.save(delivery);
+	public DeliveryDto assignDeliveryPerson(Long deliveryPersonId, Long orderId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new CustomException("Order not found with id: " + orderId));
+
+		Delivery delivery = deliveryRepository.findByOrder(order)
+				.orElseThrow(() -> new CustomException("Delivery not found for order: " + orderId));
+
+		Delivery_Person deliveryPerson = deliveryPersonRepository.findById(deliveryPersonId)
+				.orElseThrow(() -> new CustomException("Delivery person not found with id: " + deliveryPersonId));
+
+		delivery.setDelivery_Person(deliveryPerson);
+		Delivery savedDelivery = deliveryRepository.save(delivery);
+		return DeliveryDto.fromEntity(savedDelivery);
 	}
 
 	@Override
-	public Boolean verifyOtp(Long orderId, String otpcode) {
-		if (otpService.validateOtp(orderId, otpcode)) {
+	public Boolean verifyOtp(Long orderId, String otpCode) {
+		if (otpService.validateOtp(orderId, otpCode)) {
 			// update order and delivery status
-			Order order = orderRepository.findById(orderId).orElseThrow();
-			Delivery delivery = deliveryRepository.findByOrder(order).orElseThrow();
+			Order order = orderRepository.findById(orderId)
+					.orElseThrow(() -> new CustomException("Order not found with id: " + orderId));
+			Delivery delivery = deliveryRepository.findByOrder(order)
+					.orElseThrow(() -> new CustomException("Delivery not found for order: " + orderId));
 
-			order.setStatus(OrderStatus.DELIVERD);
+			order.setStatus(OrderStatus.DELIVERED);
 			delivery.setStatus("Delivered");
 
 			orderRepository.save(order);
@@ -131,18 +150,15 @@ public class DeliveryServiceImpl implements DeliveryService {
 	}
 
 	@Override
-	public List<DeliveryResponse> getAllByDeliveryPerson(Long deliveryPersonId) {
-		List<Delivery> allByDelivery_Person = deliveryRepository.findAll().stream()
-				.filter(delivery -> delivery.getDelivery_Person().getId().equals(deliveryPersonId) && delivery.getStatus().equals("Pending")).toList();
-		List<DeliveryResponse> list = allByDelivery_Person.stream().map(delivery -> {
-			DeliveryResponse response = new DeliveryResponse();
-			response.setDeliveryId(delivery.getId());
-			response.setDeliveryDate(delivery.getDate());
-			response.setOrderId(delivery.getOrder().getId());
-			response.setStatus(delivery.getStatus());
-			return response;
-		}).collect(Collectors.toList());
-		return list;
+	public PageResponse<DeliveryDto> getDeliveriesByDeliveryPerson(Long deliveryPersonId, Pageable pageable) {
+		Page<Delivery> deliveryPage = deliveryRepository.findDeliveriesByDeliveryPerson(deliveryPersonId, pageable);
+		return PageResponse.fromPage(deliveryPage.map(DeliveryDto::fromEntity));
+	}
+
+	@Override
+	public PageResponse<DeliveryDto> getAllDeliveries(Pageable pageable) {
+		Page<Delivery> deliveryPage = deliveryRepository.findAll(pageable);
+		return PageResponse.fromPage(deliveryPage.map(DeliveryDto::fromEntity));
 	}
 
 }
