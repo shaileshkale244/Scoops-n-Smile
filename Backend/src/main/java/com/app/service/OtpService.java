@@ -1,15 +1,13 @@
 package com.app.service;
 
-import com.app.entities.Order;
-import com.app.entities.Otp;
+import com.app.dto.OtpDto;
 
 public interface OtpService {
+    OtpDto createOtp(OtpDto otpDto);
 
-	Otp getOtpById(Long id);
+    OtpDto getOtpById(Long id);
 
-	Otp getOtpByOrderId(Long oid);
+    OtpDto getOtpByOrderId(Long orderId);
 
-	Otp createOtp(Order order);
-	
-	Boolean validateOtp(Long OrderId, String otpCode);
+    Boolean validateOtp(Long orderId, String otpCode);
 }

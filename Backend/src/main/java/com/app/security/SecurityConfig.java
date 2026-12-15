@@ -67,10 +67,12 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authorize -> authorize
-                    .requestMatchers("/api/products", "/v*/api-doc*/**", "/swagger-ui/**", "/swagger-resources/**", "/webjars/**").permitAll()
-                    .requestMatchers("/authenticate", "/api/customers/register", "/actuator/health").permitAll()
-                    .requestMatchers("/api/payments/create-order", "/api/payments/success").permitAll()
-                    .requestMatchers("/api/deliveries/assign-delivery-person").hasAnyRole("ADMIN", "DELIVERY")
+                    .requestMatchers("/api/v1/products/**", "/v*/api-doc*/**", "/swagger-ui/**", "/swagger-resources/**", "/webjars/**").permitAll()
+                    .requestMatchers("/api/v1/auth/**", "/api/v1/customers/register", "/actuator/health").permitAll()
+                    .requestMatchers("/api/v1/payments/**").permitAll()
+                    .requestMatchers("/api/v1/deliveries/**/assign-delivery-person/**").hasAnyRole("ADMIN", "DELIVERY")
+                    .requestMatchers("/api/v1/deliveries/**/verify-otp/**").permitAll()
+                    .requestMatchers("/api/v1/otps/**/verify/**").permitAll()
                     .anyRequest().authenticated()
             )
             .exceptionHandling(exception -> exception

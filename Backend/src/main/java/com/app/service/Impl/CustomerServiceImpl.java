@@ -1,14 +1,15 @@
 package com.app.service.Impl;
 
-import java.util.List;
-import java.util.Optional;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.app.custom_exception.CustomException;
+import com.app.dto.CustomerDto;
+import com.app.dto.PageResponse;
 import com.app.entities.Customer;
 import com.app.repository.CustomerRepository;
 import com.app.service.CustomerService;
@@ -19,49 +20,60 @@ public class CustomerServiceImpl implements CustomerService {
 
 	@Autowired
 	private CustomerRepository customerRepository;
-	
+
 	@Autowired
 	private PasswordEncoder encoder;
-	
+
 	@Override
-	public List<Customer> getAllCustomers() {
-		return customerRepository.findAll();
+	public PageResponse<CustomerDto> getAllCustomers(Pageable pageable) {
+		Page<Customer> page = customerRepository.findAll(pageable);
+		return PageResponse.of(page.map(CustomerDto::fromEntity));
 	}
 
 	@Override
-	public Customer getCustomerById(Long id) {
-		Optional<Customer> optional = customerRepository.findById(id);
-		return optional.orElseThrow(()->new CustomException("invalid customer id"));
+	public CustomerDto getCustomerById(Long id) {
+		Customer customer = customerRepository.findById(id)
+				.orElseThrow(() -> new CustomException("Customer not found with id: " + id));
+		return CustomerDto.fromEntity(customer);
 	}
 
 	@Override
-	public Customer getCustomerByEmail(String email) {
-		Optional<Customer> optional = customerRepository.findByEmail(email);
-		return optional.orElseThrow(()->new CustomException("invalid customer email"));
+	public CustomerDto getCustomerByEmail(String email) {
+		Customer customer = customerRepository.findByEmail(email)
+				.orElseThrow(() -> new CustomException("Customer not found with email: " + email));
+		return CustomerDto.fromEntity(customer);
 	}
 
 	@Override
-	public Customer addNewCustomer(Customer customer) {
-		customer.setPassword(encoder.encode(customer.getPassword()));
-		return customerRepository.save(customer);
+	public CustomerDto addNewCustomer(CustomerDto customerDto) {
+		Customer customer = customerDto.toEntity();
+		customer.setPassword(encoder.encode(customerDto.getPassword()));
+		Customer saved = customerRepository.save(customer);
+		return CustomerDto.fromEntity(saved);
 	}
 
 	@Override
-	public Customer updateCustomer(Long cid,Customer customer) {
-		if(customerRepository.existsById(cid)) {
-			return customerRepository.save(customer);
-		}
-		throw new CustomException("invalid customer");
-		
+	public CustomerDto updateCustomer(Long cid, CustomerDto customerDto) {
+		Customer existing = customerRepository.findById(cid)
+				.orElseThrow(() -> new CustomException("Customer not found with id: " + cid));
+
+		existing.setName(customerDto.getName());
+		existing.setPhone(customerDto.getPhone());
+		existing.setAddress(customerDto.getAddress());
+		// Email should not be changed for security
+		// Password is not updated here - separate endpoint for that
+
+		Customer saved = customerRepository.save(existing);
+		return CustomerDto.fromEntity(saved);
 	}
 
 	@Override
 	public String deleteCustomer(Long id) {
-		if(customerRepository.existsById(id)) {
-			 customerRepository.deleteById(id);
-			 return "Customer Deleted";
+		if (!customerRepository.existsById(id)) {
+			throw new CustomException("Customer not found with id: " + id);
 		}
-		throw new CustomException("Customer Deletion failed");
+		customerRepository.deleteById(id);
+		return "Customer deleted successfully";
 	}
 
 }

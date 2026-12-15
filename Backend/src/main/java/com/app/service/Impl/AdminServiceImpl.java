@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.app.custom_exception.CustomException;
+import com.app.dto.AdminDto;
 import com.app.entities.Admin;
 import com.app.repository.AdminRepository;
 import com.app.service.AdminService;
@@ -22,15 +23,18 @@ public class AdminServiceImpl implements AdminService {
 	private PasswordEncoder encoder;
 
 	@Override
-	public Admin getAdminByEmail(String email) {
+	public AdminDto getAdminByEmail(String email) {
 		Optional<Admin> optional = adminRepository.findByEmail(email);
-		return optional.orElseThrow(() -> new CustomException("Invalid email"));
+		return optional.map(AdminDto::fromEntity)
+				.orElseThrow(() -> new CustomException("Invalid email"));
 	}
 
 	@Override
-	public Admin addNewAdmin(Admin admin) {
-		admin.setPassword(encoder.encode(admin.getPassword()));
-		return adminRepository.save(admin);
+	public AdminDto addNewAdmin(AdminDto adminDto) {
+		Admin entity = adminDto.toEntity();
+		entity.setPassword(encoder.encode(entity.getPassword()));
+		Admin saved = adminRepository.save(entity);
+		return AdminDto.fromEntity(saved);
 	}
 
 }

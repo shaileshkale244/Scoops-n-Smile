@@ -1,7 +1,6 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import {
   Card,
   Container,
@@ -26,6 +25,7 @@ import { PageContainer } from '../styles/page/containers';
 import { Colors } from '../styles/theme/theme';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
+import { createPaymentOrder } from '../api/api';
 
 
 const CartPage = () => {
@@ -44,64 +44,45 @@ const CartPage = () => {
   }, [cartProducts]);
 
 
-  //payement handling mechanism
+  //payment handling mechanism
   const handlePayment = async (amount) => {
     try {
       console.log(productIdsAndQuantities);
 
-      // const response = await createPaymentOrder(amount, "INR");
-      const response = await axios({
-        method: "post",
-        baseURL: "http://localhost:8080/api",
-        url: "/payments/create-order",
-        params: {
-          amount: amount,
-          currency: 'INR'
-        },
-        data: {
-          customerId: id,
-          products:productIdsAndQuantities
-        },
-        headers: {
-          "Content-Type": "application/json", // Set the content type if needed
-          "Authorization": `Bearer ${token}`, // Include a token if your API requires authentication
-        }
-      })
-      const { order, orderId } = response.data;
+      const paymentDto = {
+        amount: amount,
+        currency: "INR",
+        orderId: null
+      };
 
-      //console.log(order);
-      const pasredOrder = JSON.parse(order);
-      const parsedId = JSON.parse(orderId);
+      const response = await createPaymentOrder(paymentDto);
+      const { data } = response.data; // New API response format: { success: true, data: "razorpayOrderJsonString" }
 
-      console.log(typeof parsedId);
-
-
+      const parsedOrder = JSON.parse(data);
 
       const options = {
         key: 'rzp_test_hJjVKLZjSCpVAy',
-        amount: pasredOrder.amount,
-        currency: pasredOrder.currency,
+        amount: parsedOrder.amount,
+        currency: parsedOrder.currency,
         name: "ScoopsNSmile",
         description: "Test Transaction for user " + id,
-        order_id: pasredOrder.id,
+        order_id: parsedOrder.id,
         handler: async function (response) {
           try {
-            const paymentResponse = await axios({
-              method: "post",
-              baseURL: "http://localhost:8080/api",
-              url: "/payments/success",
-              params: {
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpaySignature: response.razorpay_signature,
-                oid: parsedId
-              }
+            // Verify payment with backend
+            const verifyResponse = await verifyPayment({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            });
 
-            })
-            alert('Payment successful');
-            // You can update the order status or navigate to another page here
-            dispatch(clearCart());
-            navigate("/");
+            if (verifyResponse.data.data) {
+              alert('Payment successful');
+              dispatch(clearCart());
+              navigate("/");
+            } else {
+              alert('Payment verification failed');
+            }
           } catch (error) {
             console.error('Payment success handling failed', error);
             alert('There was an issue handling payment success. Please contact support.');
@@ -153,7 +134,7 @@ const CartPage = () => {
                   image={item.image}
                 />
                 <CardContent sx={{ width: { xs: '90vw', md: '60vw' } }}>
-                  <Typography variant="h5">{item.title}</Typography>
+                  <Typography variant="h5">{item.name}</Typography>
                   <Typography
                     variant="subtitle1"
                     sx={{ mt: '1rem', fontWeight: 600, fontSize: '1.5rem' }}

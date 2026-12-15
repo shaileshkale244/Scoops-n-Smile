@@ -1,22 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { Typography, Card, Paper, Divider, ListItemText, ListItem, List } from '@mui/material';
+import { Typography, Card, Paper, Divider, ListItemText, ListItem, List, Pagination, Box } from '@mui/material';
 import { Colors } from '../styles/theme/theme';
-import { useSelector } from 'react-redux';
-
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchOrdersByCustomer } from '../api/api';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const size = 10;
 
   const { id } = useSelector((state) => state.user);
+
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const response = await axios.get(`http://localhost:8080/api/orders/${id}`);
-        console.log(response.data);
-        setOrders(response.data);
+        setLoading(true);
+        const response = await fetchOrdersByCustomer(id, { page, size });
+        // Handle both old and new API response format
+        if (response.data.success && response.data.data) {
+          setOrders(response.data.data.content);
+          setTotalElements(response.data.data.totalElements);
+          setTotalPages(response.data.data.totalPages);
+        } else {
+          setOrders(response.data);
+        }
         setLoading(false);
       } catch (err) {
         setError(err.message);
@@ -25,7 +36,11 @@ const Orders = () => {
     };
 
     fetchOrders();
-  }, []);
+  }, [page, id]);
+
+  const handlePageChange = (event, value) => {
+    setPage(value - 1);
+  };
 
   return (
     <Paper
@@ -64,11 +79,26 @@ const Orders = () => {
               <Divider sx={{ margin: '1rem 0' }} />
             </Card>
           ))}
+          {totalPages > 1 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: '2rem' }}>
+              <Pagination
+                count={totalPages}
+                page={page + 1}
+                onChange={handlePageChange}
+                color="primary"
+                variant="outlined"
+                shape="rounded"
+                showFirstButton
+                showLastButton
+                boundaryCount={1}
+                siblingCount={1}
+              />
+            </Box>
+          )}
         </div>
       )}
     </Paper>
   );
-
 };
 
-export default Orders;
+export default Orders;

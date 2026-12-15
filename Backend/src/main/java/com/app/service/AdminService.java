@@ -1,12 +1,13 @@
 package com.app.service;
 
-import com.app.entities.Admin;
+import org.springframework.data.domain.Pageable;
 
-
+import com.app.dto.AdminDto;
+import com.app.dto.PageResponse;
 
 public interface AdminService {
 
-	 Admin getAdminByEmail(String email);
+	AdminDto getAdminByEmail(String email);
 
-	Admin addNewAdmin(Admin Admin);
+	AdminDto addNewAdmin(AdminDto adminDto);
 }

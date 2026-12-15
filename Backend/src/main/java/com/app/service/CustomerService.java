@@ -1,20 +1,19 @@
 package com.app.service;
 
-import java.util.List;
-
-import com.app.entities.Customer;
+import com.app.dto.CustomerDto;
+import com.app.dto.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface CustomerService {
- List<Customer> getAllCustomers();
- 
- Customer getCustomerById(Long id);
- 
- Customer getCustomerByEmail(String email);
- 
- Customer addNewCustomer(Customer customer);
- 
- Customer updateCustomer(Long cid,Customer customer);
- 
- String deleteCustomer(Long id);
- 
+    PageResponse<CustomerDto> getAllCustomers(Pageable pageable);
+
+    CustomerDto getCustomerById(Long id);
+
+    CustomerDto getCustomerByEmail(String email);
+
+    CustomerDto addNewCustomer(CustomerDto customerDto);
+
+    CustomerDto updateCustomer(Long cid, CustomerDto customerDto);
+
+    String deleteCustomer(Long id);
 }

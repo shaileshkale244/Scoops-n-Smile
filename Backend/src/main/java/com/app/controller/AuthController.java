@@ -8,14 +8,17 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.app.dto.ApiResponse;
 import com.app.dto.AuthRequest;
 import com.app.dto.AuthResponse;
 import com.app.security.JwtUtil;
 import com.app.security.UnifiedUserDetailsService;
 
 @RestController
+@RequestMapping("/api/v1/auth")
 public class AuthController {
 
     @Autowired
@@ -27,13 +30,13 @@ public class AuthController {
     @Autowired
     private UnifiedUserDetailsService userDetailsService;
 
-    @PostMapping("/authenticate")
-    public ResponseEntity<?> createAuthenticationToken(@Validated @RequestBody AuthRequest authRequest) throws Exception {
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<AuthResponse>> createAuthenticationToken(@Validated @RequestBody AuthRequest authRequest) {
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(authRequest.getEmail(), authRequest.getPassword()));
         } catch (Exception e) {
-            throw new Exception("Invalid credentials", e);
+            return ResponseEntity.badRequest().body(ApiResponse.error("Invalid credentials"));
         }
 
         final UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getEmail());
@@ -54,6 +57,7 @@ public class AuthController {
             id = delivery.getId();
         }
 
-        return ResponseEntity.ok().body(new AuthResponse(jwt, userDetails.getUsername(), authority, name, id));
+        AuthResponse authResponse = new AuthResponse(jwt, userDetails.getUsername(), authority, name, id);
+        return ResponseEntity.ok(ApiResponse.success(authResponse, "Login successful"));
     }
 }

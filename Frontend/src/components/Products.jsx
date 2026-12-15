@@ -2,11 +2,9 @@ import React, { useEffect } from 'react';
 import {
   Typography,
   Grid,
-  Button,
   Card,
   CardMedia,
   CardContent,
-  CardActions,
   CardActionArea,
   Container,
 } from '@mui/material';
@@ -42,7 +40,7 @@ const Products = () => {
                     <CardMedia
                       sx={{ height: 250, width: 200, margin: '0 auto' }}
                       image={product.image}
-                      title={product.title}
+                      title={product.name}
                     />
                     <CardContent>
                       <Typography
@@ -51,7 +49,6 @@ const Products = () => {
                         component="div"
                         sx={{ color: Colors.grayDark, mt: '.5rem' }}
                       >
-                        {/* {product.title.substring(0, 20)} */}
                         {product.name}
                       </Typography>
                       <Typography
@@ -64,6 +61,16 @@ const Products = () => {
                       >
                         Rs. {product.price}
                       </Typography>
+                      {product.rating && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: '.5rem' }}>
+                          ⭐ {product.rating} / 5
+                        </Typography>
+                      )}
+                      {product.flavor && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: '.25rem' }}>
+                          {product.flavor}
+                        </Typography>
+                      )}
                     </CardContent>
                   </Link>
                 </CardActionArea>

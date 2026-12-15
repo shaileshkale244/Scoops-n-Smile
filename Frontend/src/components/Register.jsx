@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "../features/user/UserSlice";
 import { TextField, Button, Box, Alert } from "@mui/material";
-import api from "../api/api";
+import { registerCustomer } from "../api/api";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -27,12 +27,12 @@ const Register = () => {
     setError(null);
 
     try {
-      const response = await api.post('/customers', formData);
+      const response = await registerCustomer(formData);
 
-      // Backend returns the created customer
-      const { user, token } = response.data;
-      if (user && token) {
-        dispatch(setUser({ email: user.email, token, id: user.id, role: user.authorities?.[0]?.authority || 'ROLE_CUSTOMER', name: user.name }));
+      // Backend returns ApiResponse with AuthResponse inside
+      if (response.data.success && response.data.data) {
+        const { token, email: userEmail, role, name, id } = response.data.data;
+        dispatch(setUser({ email: userEmail, token, id, role, name }));
         alert("Registration successful! Please log in.");
         navigate('/login');
       } else {

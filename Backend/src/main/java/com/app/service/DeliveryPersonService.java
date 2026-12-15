@@ -1,18 +1,19 @@
 package com.app.service;
 
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 
-import com.app.entities.Delivery_Person;
+import com.app.dto.DeliveryPersonDto;
+import com.app.dto.PageResponse;
 
 public interface DeliveryPersonService {
 
-	List<Delivery_Person> getAllDeliveryPerson();
+	PageResponse<DeliveryPersonDto> getAllDeliveryPersons(Pageable pageable);
 
-	Delivery_Person getDeliverypersonById(Long id);
+	DeliveryPersonDto getDeliverypersonById(Long id);
 
-	Delivery_Person addNewDeliveryperson(Delivery_Person delivery_Person);
+	DeliveryPersonDto addNewDeliveryperson(DeliveryPersonDto deliveryPersonDto);
 
-	Delivery_Person updateDeliveryperson(Long did,Delivery_Person delivery_Person);
+	DeliveryPersonDto updateDeliveryperson(Long did, DeliveryPersonDto deliveryPersonDto);
 
 	String deleteDeliveryperson(Long id);
 

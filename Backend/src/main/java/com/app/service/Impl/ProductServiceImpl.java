@@ -1,12 +1,13 @@
 package com.app.service.Impl;
 
-import java.util.List;
-import java.util.Optional;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.app.custom_exception.CustomException;
+import com.app.dto.PageResponse;
+import com.app.dto.ProductDto;
 import com.app.entities.Product;
 import com.app.repository.ProductRepository;
 import com.app.service.ProductService;
@@ -16,41 +17,48 @@ import jakarta.transaction.Transactional;
 @Service
 @Transactional
 public class ProductServiceImpl implements ProductService {
-	
+
 	@Autowired
 	private ProductRepository productRepository;
 
 	@Override
-	public Product addNewProduct(Product product) {
-		return productRepository.save(product);
+	public ProductDto addNewProduct(ProductDto productDto) {
+		Product product = productDto.toEntity();
+		Product saved = productRepository.save(product);
+		return ProductDto.fromEntity(saved);
 	}
 
 	@Override
-	public List<Product> getAllProducts() {
-		return productRepository.findAll();
+	public PageResponse<ProductDto> getAllProducts(Pageable pageable) {
+		Page<Product> page = productRepository.findAll(pageable);
+		return PageResponse.of(page.map(ProductDto::fromEntity));
 	}
 
 	@Override
-	public Product updateProduct(Long id,Product product) {
-		if(productRepository.existsById(id)) {
-		return productRepository.save(product);
+	public ProductDto updateProduct(Long id, ProductDto productDto) {
+		if (!productRepository.existsById(id)) {
+			throw new CustomException("Product not found with id: " + id);
 		}
-		throw new CustomException("invalid product");
+		Product product = productDto.toEntity();
+		product.setId(id);
+		Product saved = productRepository.save(product);
+		return ProductDto.fromEntity(saved);
 	}
 
 	@Override
 	public String deleteProduct(Long pid) {
-		if(productRepository.existsById(pid)) {
-			productRepository.deleteById(pid);
-			return "Product Deleted";
+		if (!productRepository.existsById(pid)) {
+			throw new CustomException("Product not found with id: " + pid);
 		}
-		throw new CustomException("Delete operation failed");
+		productRepository.deleteById(pid);
+		return "Product deleted successfully";
 	}
-	
+
 	@Override
-	public Product getById(Long id) {
-		Optional<Product> optional = productRepository.findById(id);
-		return optional.orElseThrow();
+	public ProductDto getById(Long id) {
+		Product product = productRepository.findById(id)
+				.orElseThrow(() -> new CustomException("Product not found with id: " + id));
+		return ProductDto.fromEntity(product);
 	}
 
 }
