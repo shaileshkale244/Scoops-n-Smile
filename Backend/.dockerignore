@@ -1,0 +1,15 @@
+target/
+.git/
+.gitignore
+README.md
+Dockerfile*
+docker-compose*.yml
+.env*
+*.md
+.idea/
+.vscode/
+*.iml
+bin/
+.mvn/
+mvnw
+mvnw.cmd

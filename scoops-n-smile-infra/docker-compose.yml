@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: scoops-mysql
+    environment:
+      MYSQL_DATABASE: scoopsnsmile
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scoops-network
+
+  backend:
+    build:
+      context: ../scoops-n-smile-backend
+      dockerfile: Dockerfile.dev
+    container_name: scoops-backend
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - DB_URL=jdbc:mysql://mysql:3306/scoopsnsmile?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - DB_USERNAME=root
+      - DB_PASSWORD=${DB_PASSWORD:-root}
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - CORS_ALLOWED_ORIGINS=http://localhost:5173
+      - JPA_SHOW_SQL=true
+    volumes:
+      - ../scoops-n-smile-backend/src:/app/src
+      - ~/.m2:/root/.m2
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - scoops-network
+
+  frontend:
+    build:
+      context: ../scoops-n-smile-frontend
+      dockerfile: Dockerfile.dev
+    container_name: scoops-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8080/api/v1
+    volumes:
+      - ../scoops-n-smile-frontend/src:/app/src
+      - ../scoops-n-smile-frontend/public:/app/public
+    depends_on:
+      - backend
+    networks:
+      - scoops-network
+
+volumes:
+  mysql_data:
+
+networks:
+  scoops-network:
+    driver: bridge
