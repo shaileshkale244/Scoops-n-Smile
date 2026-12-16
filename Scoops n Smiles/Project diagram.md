@@ -1,0 +1,1 @@
+[![Architecture diagram of shaileshkale244/scoops-n-smile](https://gitdiagram.com/shaileshkale244/scoops-n-smile/diagram.png)](https://gitdiagram.com/shaileshkale244/scoops-n-smile?utm_source=readme&utm_medium=picture)
